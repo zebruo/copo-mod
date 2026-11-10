@@ -1181,6 +1181,8 @@ function act(a, btn) {
     case 'sample': loadSample(); projKeep(null); setCurFile(tr('Exemple')); toast('Projet d’exemple chargé.'); return;
     case 'sampleRot': loadSample(true); projKeep(null); setCurFile(tr('Exemple rotatif')); setTab('projet'); toast('Exemple rotatif chargé : cylindre Ø 90 mm, texte en V-carving et filet enroulés autour.'); return;
     case 'open': projOpen(); return;
+    case 'pyOpen': if (typeof pyOpen === 'function') pyOpen(); return;
+    case 'pyRerun': if (typeof pyRerun === 'function') pyRerun(); return;
     case 'import': $('#fSvg').click(); return;
     case 'font': $('#fFont').click(); return;
     case 'fontDir': $('#fFontDir').click(); return;
