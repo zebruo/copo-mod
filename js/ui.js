@@ -1453,6 +1453,12 @@ ACTS["sampleRot"] = function (a, btn, ss, ne, nes) {
 ACTS["open"] = function (a, btn, ss, ne, nes) {
   projOpen(); return;
 };
+ACTS["pyOpen"] = function (a, btn, ss, ne, nes) {
+  if (typeof pyOpen === 'function') pyOpen(); return;
+};
+ACTS["pyRerun"] = function (a, btn, ss, ne, nes) {
+  if (typeof pyRerun === 'function') pyRerun(); return;
+};
 ACTS["import"] = function (a, btn, ss, ne, nes) {
   $('#fSvg').click(); return;
 };
