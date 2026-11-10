@@ -38,6 +38,7 @@ if (location.hostname === 'copo-cnc.fr') { var gcs = document.createElement('scr
         <button data-act="new" id="btnNew" data-keep="1">Nouveau</button>
         <button data-act="welcome">Fichiers récents et exemples…</button>
         <button data-act="open">Ouvrir un projet…<kbd>Ctrl+O</kbd></button>
+        <button data-act="pyOpen" data-en="Open a Python script…">Ouvrir un script Python…</button><button data-act="pyRerun" data-en="Re-run the Python script">Relancer le script Python</button>
         <button data-act="usinerGcode">Ouvrir un G-code pour l’usiner…</button>
         <button data-act="save">Enregistrer le projet<kbd>Ctrl+S</kbd></button><button data-act="saveAs">Enregistrer sous…<kbd>Ctrl+Maj+S</kbd></button>
         <div class="msubw"><button type="button" class="msubb" aria-haspopup="true" aria-expanded="false">Importer<span class="msar" aria-hidden="true">›</span></button><div class="msub" role="menu"><button data-act="imgInsert">Insérer une image…</button><button data-act="import">Importer un SVG, DXF, PDF ou AI…</button><button data-act="pcbOpen">Importer un circuit imprimé (Gerber, Excellon)…</button><button data-act="relStl">Importer un STL (relief)…</button></div></div>
@@ -1196,6 +1197,7 @@ window.LDICT = {}; window.COPO_LANG = (k, d) => { LDICT[k] = d; };
 <script src="js/relief.js?v=1.513"></script>
 <script src="js/startup.js?v=1.513"></script>
 <script src="js/machine.js?v=1.513"></script>
+<script src="lib/copo-python.js?v=1.513"></script>
 
 </body>
 </html>
