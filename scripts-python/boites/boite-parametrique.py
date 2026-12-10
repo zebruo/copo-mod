@@ -1,5 +1,4 @@
-# Boîte paramétrique avec couvercle et compartiments — version COPO d'un générateur écrit pour Fusion 360
-# (mêmes paramètres, mêmes vérifications, mêmes messages).
+# Boîte paramétrique avec couvercle et compartiments — adaptée à COPO d'un générateur écrit pour Fusion 360.
 # Dans COPO : Fichier › Ouvrir un script Python… ; les paramètres s'affichent dans un formulaire,
 # chaque modification recalcule la pièce, les parcours et le G-code.
 #
@@ -7,11 +6,14 @@
 #   - le couvercle est posé à l'envers (dessus contre la table), son creux tourné vers le haut ;
 #   - la feuillure du corps est taillée par un contournage extérieur du haut du corps (ou une poche
 #     en anneau si la fraise de contour est plus étroite que la feuillure) ;
-#   - les compartiments sont des poches à la fraise des poches (D, R) ;
+#   - les compartiments sont des poches à la fraise droite ; avec un fond arrondi, la poche s'arrête à la
+#     distance R des parois, puis une fraise hémisphérique de diamètre 2R fait le tour de chaque compartiment ;
 #   - les deux pièces sont détourées en dernier, avec des ponts d'attache.
+# Une seule fraise droite (6 mm) : le brut ne doit pas être plus épais que sa longueur de coupe.
 # Toutes les cotes sont en mm.
 
-from copo import *
+from copo import (afficher, avertissement, brut, choix, fraise, fraise_boule, parametre, poche, profil, projet,
+                  rectangle, verifier)
 
 TOL = 1e-6
 EPAISSEUR_MINI = 2.5  # paroi la plus fine usinable dans le bois à la fraise
@@ -19,7 +21,7 @@ EPAISSEUR_MINI = 2.5  # paroi la plus fine usinable dans le bois à la fraise
 # ---------------------------------------------------------------- paramètres de la boîte
 L = parametre("Longueur de la boîte", 150)
 l = parametre("Largeur de la boîte", 100)
-h_corps = parametre("Hauteur du corps", 21)
+h_corps = parametre("Hauteur du corps", 20)
 h_couv = parametre("Hauteur du couvercle", 20)
 paroi = parametre("Épaisseur des parois latérales", 6)
 fond = parametre("Épaisseur du fond", 6)
@@ -44,13 +46,17 @@ afficher("Largeur du compartiment %d" % n, largeurs[-1], "mm")
 feuillure_l = parametre("Largeur de la feuillure", 3)
 feuillure_p = parametre("Profondeur de la feuillure", 8)
 rayon = parametre("Rayon des angles de la boîte", 6)
-D = parametre("Fraise des poches : diamètre D", 19)
-R = parametre("Fraise des poches : rayon R", 6.3)
-I = parametre("Fraise des poches : hauteur de coupe I", 15.9)
 jeu = parametre("Jeu d'emboîtement", 0.2)
 
-# ---------------------------------------------------------------- paramètres d'usinage (absents de la version Fusion)
-Dc = parametre("Fraise de contour : diamètre", 6)
+arrondi = choix("Fond des compartiments", ["Angle droit", "Arrondi (fraise hémisphérique)"]).startswith("Arrondi")
+
+# ---------------------------------------------------------------- paramètres d'usinage
+Dc = parametre("Fraise droite : diamètre", 6)
+I = parametre("Fraise droite : longueur de coupe", 20)
+Db = parametre("Fraise hémisphérique : diamètre", 6) if arrondi else 0.0
+R = Db / 2  # rayon de l'arrondi au pied des parois
+if arrondi:
+    afficher("Arrondi au fond des compartiments", R, "mm")
 marge = parametre("Marge autour des pièces", 10)
 ecart = parametre("Écart entre corps et couvercle", 10)
 ponts = parametre("Ponts d'attache par pièce", 4, unite="", mini=0, maxi=12)
@@ -62,10 +68,9 @@ for v, nom in ((L, "La longueur"), (l, "La largeur"), (h_corps, "La hauteur du c
                (h_couv, "La hauteur du couvercle"), (paroi, "L'épaisseur des parois"),
                (fond, "L'épaisseur du fond"), (dessus, "L'épaisseur du dessus"),
                (feuillure_l, "La largeur de la feuillure"), (feuillure_p, "La profondeur de la feuillure"),
-               (Dc, "Le diamètre de la fraise de contour")):
+               (Dc, "Le diamètre de la fraise droite"), (I, "La longueur de coupe de la fraise droite")):
     verifier(v > TOL, "%s doit être strictement positive." % nom)
-verifier(jeu >= 0 and R >= 0 and rayon >= 0,
-         "Le jeu, le rayon de la fraise et le rayon des angles ne peuvent pas être négatifs.")
+verifier(jeu >= 0 and rayon >= 0, "Le jeu et le rayon des angles ne peuvent pas être négatifs.")
 verifier(2 * paroi < min(L, l) - TOL, "Les parois sont trop épaisses pour les dimensions de la boîte.")
 verifier(2 * rayon < min(L, l) - TOL, "Le rayon des angles est trop grand pour les dimensions de la boîte.")
 verifier(fond < h_corps - TOL, "Le fond doit être moins épais que la hauteur du corps.")
@@ -84,39 +89,36 @@ for e, nom in epaisseurs:
     verifier(e >= EPAISSEUR_MINI - TOL, "%s fait %.2f mm : le minimum pour le fraisage est de %.2f mm."
              % (nom, e, EPAISSEUR_MINI))
 verifier(min(largeurs) > TOL, "Les cloisons ou les largeurs saisies ne laissent pas de place pour tous les compartiments.")
-verifier(D > TOL, "Le diamètre de la fraise doit être strictement positif.")
-verifier(R <= D / 2 + TOL, "Le rayon R de la fraise ne peut pas dépasser la moitié de son diamètre D.")
-plus_petit = min(min(largeurs), autre)
-verifier(D < plus_petit - TOL, "La fraise est trop large pour le plus petit compartiment (%.2f mm)." % plus_petit)
 prof_poche = h_corps - fond
-verifier(R < prof_poche - TOL, "Le rayon de la fraise est trop grand pour la profondeur des compartiments.")
+if arrondi:
+    verifier(Db > TOL, "Le diamètre de la fraise hémisphérique doit être strictement positif.")
+    verifier(R < prof_poche - TOL, "L'arrondi (%.2f mm) doit être moins haut que la profondeur des compartiments." % R)
+mini = Dc + 2 * R  # avec l'arrondi, la poche s'arrête à R des parois : il lui faut encore la place de la fraise droite
+plus_petit = min(min(largeurs), autre)
+tailles_ok = plus_petit > mini + TOL
+verifier(tailles_ok, "Le plus petit compartiment fait %.2f mm : il faut plus de %g mm (%s)."
+         % (plus_petit, mini, "fraise droite + deux fois l'arrondi" if arrondi else "diamètre de la fraise"))
 r_haut = max(rayon - feuillure_l, 0)  # angles du haut du corps, concentriques aux angles extérieurs
-retrait = r_haut - (paroi - feuillure_l) - D / 2
-if retrait > 0:
-    verifier(r_haut - D / 2 - 2 ** 0.5 * retrait > TOL, "Le rayon des angles est trop grand pour cette épaisseur de paroi.")
+# angles des compartiments concentriques eux aussi : la paroi garde son épaisseur dans les quatre angles
+r_comp = max(rayon - paroi, Dc / 2)
+if tailles_ok:
+    coin = min(largeurs[0], largeurs[-1], autre)  # compartiments des angles : les deux bouts de la rangée
+    verifier(coin >= 2 * r_comp - TOL, "Les compartiments des bouts doivent faire au moins %.2f mm (deux fois "
+             "l'arrondi des angles) ; le plus petit fait %.2f mm. Réduisez le rayon des angles de la boîte."
+             % (2 * r_comp, coin))
 
-# ---------------------------------------------------------------- messages (depthWarning, toolInfo)
-if prof_poche > I + TOL:
-    avertissement("Attention : compartiments de %.2f mm pour %.2f mm de coupe. Vérifie que le porte-outil "
-                  "n'entre pas en contact avec les parois." % (prof_poche, I))
-if R <= TOL:
-    info("Rayon = 0 : poches sans congé, fraise droite à bout plat.")
-    fraise_poches = fraise(D)
-elif R >= D / 2 - TOL:
-    info("Rayon = D/2 : fond entièrement arrondi, fraise hémisphérique.")
-    fraise_poches = fraise_boule(D)
-else:
-    info("Rayon de %.2f mm : congé de fond, fraise à bol." % R)
-    avertissement("COPO n'a pas de fraise à bol : le G-code des compartiments est juste (même trajectoire), "
-                  "mais la vue 3D montre un fond à angles vifs au lieu du congé R.")
-    fraise_poches = fraise(D, nom="Fraise à bol D%g R%g" % (D, R))
+# La fraise droite descend jusqu'au fond du brut au détourage
+T = max(h_corps, h_couv)  # épaisseur du brut : la plus haute des deux pièces
+verifier(T <= I + TOL, "Le détourage descend à %.2f mm (la plus haute des deux pièces) : la fraise ne coupe que sur "
+         "%.2f mm. Réduisez la hauteur du corps ou du couvercle, ou prenez une fraise plus longue." % (T, I))
+
+# ---------------------------------------------------------------- messages
 r_creux = r_haut + jeu
 if Dc / 2 > r_creux + TOL:
-    avertissement("La fraise de contour (Ø %g) arrondit les angles du creux du couvercle à %.2f mm au lieu de "
+    avertissement("La fraise droite (Ø %g) arrondit les angles du creux du couvercle à %.2f mm au lieu de "
                   "%.2f mm : le couvercle ne s'emboîtera pas sans retouche." % (Dc, Dc / 2, r_creux))
 
 # ---------------------------------------------------------------- brut et géométrie
-T = max(h_corps, h_couv)  # épaisseur du brut : la plus haute des deux pièces
 projet("Boîte paramétrique", materiau="Bois")
 brut(L + 2 * marge, 2 * l + ecart + 2 * marge, T, origine="bas-gauche", z="dessus")
 contour = fraise(Dc)
@@ -128,14 +130,17 @@ couvercle = rectangle(x0, y_couv, L, l, rayon=rayon)
 creux = rectangle(x0 + feuillure_l - jeu, y_couv + feuillure_l - jeu,
                   L - 2 * feuillure_l + 2 * jeu, l - 2 * feuillure_l + 2 * jeu, rayon=r_creux)
 
-compartiments = []
+compartiments, fonds = [], []  # fonds : zone de la poche à la fraise droite quand le fond est arrondi
 debut = 0.0
-for taille in largeurs:
+for taille in (largeurs if tailles_ok else []):  # tailles impossibles : le message d'erreur suffit
     if longitudinal:
-        r = rectangle(x0 + paroi, y_corps + paroi + debut, autre, taille, rayon=D / 2)
+        x, y, w, h = x0 + paroi, y_corps + paroi + debut, autre, taille
     else:
-        r = rectangle(x0 + paroi + debut, y_corps + paroi, taille, autre, rayon=D / 2)
-    compartiments.append(r)
+        x, y, w, h = x0 + paroi + debut, y_corps + paroi, taille, autre
+    compartiments.append(rectangle(x, y, w, h, rayon=min(r_comp, w / 2, h / 2)))
+    if arrondi:
+        fonds.append(rectangle(x + R, y + R, w - 2 * R, h - 2 * R,
+                               rayon=min(max(r_comp - R, 0), w / 2 - R, h / 2 - R)))
     debut += taille + cloison
 
 # ---------------------------------------------------------------- usinages (dans l'ordre d'exécution)
@@ -149,6 +154,12 @@ if Dc >= feuillure_l - TOL:
 else:
     poche([corps, haut_corps], contour, dz_corps + feuillure_p, nom="Feuillure")
 poche(creux, contour, dz_couv + h_couv - dessus, nom="Creux du couvercle")
-poche(compartiments, fraise_poches, dz_corps + prof_poche, nom="Compartiments")
+if compartiments and not arrondi:
+    poche(compartiments, contour, dz_corps + prof_poche, nom="Compartiments")
+if compartiments and arrondi:
+    # la fraise hémisphérique enlève la bande de 2R le long des parois et laisse l'arrondi au pied
+    poche(fonds, contour, dz_corps + prof_poche, nom="Compartiments (fond)")
+    profil(compartiments, fraise_boule(Db), dz_corps + prof_poche, cote="interieur",
+           nom="Compartiments (parois et arrondi)")
 profil(corps, contour, T, cote="exterieur", ponts=ponts, nom="Détourage du corps")
 profil(couvercle, contour, T, cote="exterieur", ponts=ponts, nom="Détourage du couvercle")
