@@ -10,6 +10,7 @@
 #     distance R des parois, puis une fraise hémisphérique de diamètre 2R fait le tour de chaque compartiment ;
 #   - les deux pièces sont détourées en dernier, avec des ponts d'attache.
 # Une seule fraise droite (6 mm) : le brut ne doit pas être plus épais que sa longueur de coupe.
+# Réglages d'usinage par défaut : passes de 1,5 mm, broche à 12000 tr/min, avance de 800 mm/min en X et Y, 300 mm/min en Z.
 # Toutes les cotes sont en mm.
 
 from copo import (afficher, avertissement, brut, choix, fraise, fraise_boule, parametre, poche, profil, projet,
@@ -53,6 +54,10 @@ arrondi = choix("Fond des compartiments", ["Angle droit", "Arrondi (fraise hémi
 # ---------------------------------------------------------------- paramètres d'usinage
 Dc = parametre("Fraise droite : diamètre", 6)
 I = parametre("Fraise droite : longueur de coupe", 20)
+passe = parametre("Profondeur par passe", 1.5)
+vitesse = parametre("Vitesse de broche", 12000, unite="tr/min")
+avance_xy = parametre("Avance en X et Y", 800, unite="mm/min")
+avance_z = parametre("Avance en Z (plongée)", 300, unite="mm/min")
 Db = parametre("Fraise hémisphérique : diamètre", 6) if arrondi else 0.0
 R = Db / 2  # rayon de l'arrondi au pied des parois
 if arrondi:
@@ -68,7 +73,9 @@ for v, nom in ((L, "La longueur"), (l, "La largeur"), (h_corps, "La hauteur du c
                (h_couv, "La hauteur du couvercle"), (paroi, "L'épaisseur des parois"),
                (fond, "L'épaisseur du fond"), (dessus, "L'épaisseur du dessus"),
                (feuillure_l, "La largeur de la feuillure"), (feuillure_p, "La profondeur de la feuillure"),
-               (Dc, "Le diamètre de la fraise droite"), (I, "La longueur de coupe de la fraise droite")):
+               (Dc, "Le diamètre de la fraise droite"), (I, "La longueur de coupe de la fraise droite"),
+               (passe, "La profondeur par passe"), (vitesse, "La vitesse de broche"), (avance_xy, "L'avance en X et Y"),
+               (avance_z, "L'avance en Z")):
     verifier(v > TOL, "%s doit être strictement positive." % nom)
 verifier(jeu >= 0 and rayon >= 0, "Le jeu et le rayon des angles ne peuvent pas être négatifs.")
 verifier(2 * paroi < min(L, l) - TOL, "Les parois sont trop épaisses pour les dimensions de la boîte.")
@@ -121,7 +128,8 @@ if Dc / 2 > r_creux + TOL:
 # ---------------------------------------------------------------- brut et géométrie
 projet("Boîte paramétrique", materiau="Bois")
 brut(L + 2 * marge, 2 * l + ecart + 2 * marge, T, origine="bas-gauche", z="dessus")
-contour = fraise(Dc)
+reglages = dict(vitesse=vitesse, avance=avance_xy, plongee=avance_z, passe=passe)
+contour = fraise(Dc, **reglages)
 
 x0, y_corps, y_couv = marge, marge, marge + l + ecart
 corps = rectangle(x0, y_corps, L, l, rayon=rayon)
@@ -159,7 +167,7 @@ if compartiments and not arrondi:
 if compartiments and arrondi:
     # la fraise hémisphérique enlève la bande de 2R le long des parois et laisse l'arrondi au pied
     poche(fonds, contour, dz_corps + prof_poche, nom="Compartiments (fond)")
-    profil(compartiments, fraise_boule(Db), dz_corps + prof_poche, cote="interieur",
+    profil(compartiments, fraise_boule(Db, **reglages), dz_corps + prof_poche, cote="interieur",
            nom="Compartiments (parois et arrondi)")
 profil(corps, contour, T, cote="exterieur", ponts=ponts, nom="Détourage du corps")
 profil(couvercle, contour, T, cote="exterieur", ponts=ponts, nom="Détourage du couvercle")
