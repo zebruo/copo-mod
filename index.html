@@ -8,7 +8,7 @@
 <meta charset="utf-8">
 <!-- 1.739 (audit du code) : règles de sécurité du navigateur. Aucun script écrit dans la page ni venant d’un autre site (sauf le compteur de visites) ne peut s’exécuter :
      un texte piégé (nom de fichier, projet partagé…) ne peut donc pas lancer de code. Les connexions restent libres (machines en Wi-Fi, assistants IA, relais). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://gc.zgo.at; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src * data: blob: ws: wss:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://gc.zgo.at https://cdn.jsdelivr.net/pyodide/; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: blob: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src * data: blob: ws: wss:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>COPO</title>
 <meta name="description" content="COPO, FAO 2D gratuite et libre pour CNC dans le navigateur : dessin, profils, poches, perçages, V-carving, incrustations, reliefs, simulation 3D, G-code et pilotage de la machine (GRBL, grblHAL, FluidNC).">
